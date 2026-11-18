@@ -1,7 +1,7 @@
 import {getConnection, sql} from './db.js';
 
 // DB Call: Movies.spMovies_ByMovieID
-export async function GetMoviesFromDBByID(movieID = null) {
+export async function GetMoviesFromDBByMovieID(movieID = null) {
   try {
     const pool = await getConnection();
     const result = await pool.request()
@@ -47,9 +47,54 @@ export async function AddMovieToDB(movie, UserID) {
             .input('UserID', sql.Int, UserID)
             .execute('Movies.spMovies_Add');
         console.log('Movie added to database:', result.recordset);
-        return result.recordset[0]?.MovieID;
+        return { MovieID: result.recordset[0]?.MovieID };
     } catch (err) {
         console.error('Error adding movie to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMovies_Update
+export async function UpdateMovieInDB(movie, UserID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movie.MovieID)
+            .input('MovieTitle', sql.NVarChar(100), movie.Title)
+            .input('FileType', sql.NVarChar(100), movie.FileType)
+            .input('RatingID', sql.Int, movie.RatingID)
+            .input('IMDbURL', sql.NVarChar(sql.MAX), movie.IMDbURL)
+            .input('SortName', sql.NVarChar(100), movie.SortName)
+            .input('ReleaseDate', sql.Date, movie.ReleaseDate)
+            .input('RunningTime', sql.Int, movie.RunningTime)
+            .input('UserID', sql.Int, UserID)
+            .execute('Movies.spMovies_Update');
+        console.log('Movie updated in database:', result.recordset);
+        return result.recordset?.[0] ?? {
+            MovieID: movie.MovieID,
+            message: 'Movie updated successfully'
+        };
+    } catch (err) {
+        console.error('Error updating movie in database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Delete a movie from the database (soft delete)
+export async function DeleteMovieFromDB(movieID, UserID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieID)
+            .input('UserID', sql.Int, UserID)
+            .execute('Movies.spMovies_Delete');
+        console.log('Movie deleted from database:', result.recordset);
+        return result.recordset?.[0] ?? {
+            MovieID: movieID,
+            message: 'Movie deleted successfully'
+        };
+    } catch (err) {
+        console.error('Error deleting movie from database:', err);
         throw err;
     }
 }
@@ -108,8 +153,9 @@ export async function GetViewingsFromDBByMovieID(movieID) {
         // }));
         //   console.log('Viewings fetched from database:', result.recordset);
         // return result.recordset;
-        const viewings = result.recordset;
-        return { ...viewings, Viewers: viewers };
+        // const viewings = result.recordset;
+        // return { ...viewings, Viewers: viewers };
+        return result.recordset;
     } catch (err) {
         console.error('Error fetching viewings from database:', err);
         throw err;
