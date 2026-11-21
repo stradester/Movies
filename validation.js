@@ -1,0 +1,94 @@
+// Check for a valid positive integer
+export function IsPositiveInteger(value) {
+    if (typeof value === 'string' && value.trim() === '') {
+        return false;
+    }
+
+    if (typeof value !== 'number' && typeof value !== 'string') {
+        return false;
+    }
+
+    return Number.isSafeInteger(Number(value)) &&
+           Number(value) > 0;
+}
+
+// Check for a valid date in YYYY-MM-DD format
+export function isValidDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+// Check for a valid URL
+export function isValidURL(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+// Validate a movie request
+export function ValidateMovie(movie = {}, userID) {
+    const errors = [];
+
+    // Title
+    if (typeof movie.Title !== 'string' ||
+        movie.Title.trim().length === 0) {
+        errors.push('Title is required.');
+    } else if (movie.Title.trim().length > 100) {
+        errors.push('Title cannot exceed 100 characters.');
+    }
+
+    // FileType (optional)
+    if (movie.FileType != null &&
+        (typeof movie.FileType !== 'string' ||
+         movie.FileType.length > 100)) {
+        errors.push('FileType must be 100 characters or less.');
+    }
+
+    // RatingID (optional, but must be a positive integer)
+    if (movie.RatingID != null &&
+        !IsPositiveInteger(movie.RatingID)) {
+        errors.push('RatingID must be a positive integer.');
+    }
+
+    // IMDbURL (optional)
+    if (movie.IMDbURL != null &&
+        movie.IMDbURL !== '' &&
+        (typeof movie.IMDbURL !== 'string' ||
+         !isValidURL(movie.IMDbURL))) {
+        errors.push('IMDbURL must be a valid HTTP or HTTPS URL.');
+    }
+
+    // SortName
+    if (
+        typeof movie.SortName !== 'string' ||
+        movie.SortName.trim().length === 0 ||
+        movie.SortName.trim().length > 100
+    ) {
+        errors.push('SortName is required and must be between 1 and 100 characters.');
+    }
+
+    // ReleaseDate
+    if (movie.ReleaseDate != null &&
+        !isValidDate(movie.ReleaseDate)) {
+        errors.push('ReleaseDate must be a valid date (YYYY-MM-DD).');
+    }
+
+    // RunningTime
+    if (movie.RunningTime != null &&
+        !IsPositiveInteger(movie.RunningTime)) {
+        errors.push('RunningTime must be a positive integer.');
+    }
+
+    // UserID
+    if (!IsPositiveInteger(userID)) {
+        errors.push('A valid UserID is required.');
+    }
+
+    return errors;
+}
