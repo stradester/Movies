@@ -1,7 +1,29 @@
 import express from "express";
-import {MovieModel} from "./models.js";
-import {GetMoviesFromDBByMovieID, AddMovieToDB, UpdateMovieInDB, DeleteMovieFromDB} from "./dbCalls.js";
-import {ValidateMovie, IsPositiveInteger} from "./validation.js";
+// Models
+import {MovieModel
+        ,PersonModel
+        ,CastModel
+    } from "./models.js";
+// DB Calls
+import {GetMoviesFromDBByMovieID
+        ,AddMovieToDB
+        ,UpdateMovieInDB
+        ,DeleteMovieFromDB
+        ,GetPersonFromDB
+        ,AddPersonToDB
+        ,UpdatePersonInDB
+        ,DeletePersonFromDB
+        ,AddMovieCastToDB
+        ,GetMovieCastByMovieID
+        ,UpdateMovieCastInDB
+        ,DeleteMovieCastFromDB
+    } from "./dbCalls.js";
+// Validation
+import {ValidateMovie
+        ,ValidatePerson
+        ,ValidateCast
+        ,IsPositiveInteger
+    } from "./validation.js";
 
 const app = express();
 const port = 3001;
@@ -180,6 +202,338 @@ app.delete('/api/movies/:id', async (req, res) => {
     } catch (err) {
         console.error('Error deleting movie from database:', err);
         res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+//// People
+// Get a person by ID
+// GET route: /api/people/:id
+app.get('/api/people/:id', async (req, res) => {
+    try {
+        // Validate the person ID from the request parameters
+        if (!IsPositiveInteger(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid PersonID' });
+        }
+
+        // Fetch the person from the database by ID
+        const personID = Number(req.params.id);
+        const person = await GetPersonFromDB(personID);
+
+        // Check if the person was found
+        if (!person) {
+            return res.status(404).json({ error: 'Person not found' });
+        }
+
+        // Return the person data with a 200 OK status
+        return res.status(200).json(person);
+    } catch (err) {
+        console.error('Error fetching person from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Add a new person to the database
+// POST route: /api/people
+app.post('/api/people', async (req, res) => {
+    try {
+        const body = req.body ?? {};
+
+        // Validate the person data
+        const errors = ValidatePerson(body, body.CreatedByUserID);
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+
+        // Create a new PersonModel instance with the provided data
+        const userID = Number(body.CreatedByUserID);
+        const person = new PersonModel(
+            null, // PersonID will be generated
+            body.Surname,
+            body.GivenNames,
+            body.BirthDate,
+            body.DeathDate,
+            body.BirthPlace,
+            body.IMDbURL
+        );
+
+        // Add the person to the database
+        const result = await AddPersonToDB(person, userID);
+        if (!result.Success) {
+            return res.status(400).json(result);
+        }
+
+        // Return the result with a 201 Created status
+        return res.status(201).json(result);
+    } catch (err) {
+        console.error('Error adding person to database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Update an existing person in the database
+// PUT route: /api/people/:id
+app.put('/api/people/:id', async (req, res) => {
+    try {
+        // Validate the person ID from the request parameters
+        if (!IsPositiveInteger(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid PersonID' });
+        }
+
+        const body = req.body ?? {};
+
+        // Validate the person data
+        const errors = ValidatePerson(body, body.UpdatedByUserID);
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+
+        // Create a new PersonModel instance with the provided data
+        const userID = Number(body.UpdatedByUserID);
+        const person = new PersonModel(
+            Number(req.params.id),
+            body.Surname,
+            body.GivenNames,
+            body.BirthDate,
+            body.DeathDate,
+            body.BirthPlace,
+            body.IMDbURL
+        );
+
+        // Update the person in the database
+        const result = await UpdatePersonInDB(person, userID);
+        if (!result.Success) {
+            return res.status(400).json(result);
+        }
+
+        // Return the result with a 200 OK status
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error updating person in database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Delete a person from the database
+// DELETE route: /api/people/:id
+app.delete('/api/people/:id', async (req, res) => {
+    try {
+        // Validate the person ID from the request parameters
+        if (!IsPositiveInteger(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid PersonID' });
+        }
+
+        const body = req.body ?? {};
+
+        // Validate the user ID
+        if (!IsPositiveInteger(body.DeletedByUserID)) {
+            return res.status(400).json({ error: 'Invalid UserID' });
+        }
+
+        // Delete the person from the database
+        const userID = Number(body.DeletedByUserID);
+        const result = await DeletePersonFromDB(Number(req.params.id), userID);
+        if (!result.Success) {
+            return res.status(400).json(result);
+        }
+
+        // Return the result with a 200 OK status
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error deleting person from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Get a list of cast members by MovieID
+// GET route: /api/movies/:movieID/cast
+app.get('/api/movies/:movieID/cast', async (req, res) => {
+    try {
+        const movieID = Number(req.params.movieID);
+
+        // Validate the movie ID
+        if (!IsPositiveInteger(movieID)) {
+            return res.status(400).json({ error: 'Invalid MovieID' });
+        }
+
+        // Retrieve the cast members for the movie
+        const result = await GetMovieCastByMovieID(movieID);
+
+        // Return the result with a 200 OK status
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error retrieving movie cast from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Add a new cast member to a movie
+// POST route: /api/movies/:movieID/cast
+app.post('/api/movies/:movieID/cast', async (req, res) => {
+    try {
+        const body = req.body ?? {};
+        const movieID = Number(req.params.movieID);
+
+        // Validate MovieID
+        if (!IsPositiveInteger(movieID)) {
+            return res.status(400).json({ error: 'Invalid MovieID' });
+        }
+
+        body.MovieID = movieID; // Ensure the MovieID is set in the body for validation
+
+        // Validate the cast member data
+        const errors = ValidateCast(body, body.CreatedByUserID);
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+
+        // Create a new CastMemberModel instance with the provided data
+        const userID = Number(body.CreatedByUserID);
+        const personID = Number(body.PersonID);
+        const roleID = Number(body.RoleID);
+
+        // Create a new CastModel instance with the provided data
+        const castMember = new CastModel(
+            null, // CastID will be auto-generated by the database
+            movieID,
+            personID,
+            roleID
+        );
+
+        // Add the cast member to the movie
+        const result = await AddMovieCastToDB(castMember, userID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to add cast member to the database.' });
+        }
+
+        // Check for success status in the result and return appropriate response
+        if (!result.Success) {
+            return res.status(409).json(result);
+        }
+
+        // Return the result with a 200 for undeleted (Restored) status
+        if (result.Action === 'Restored') {
+            return res.status(200).json(result);
+        }
+        
+        // Return the result with a 201 Created status
+        return res.status(201).json(result);
+    } catch (err) {
+        console.error('Error adding movie cast to database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Update a cast member for a movie
+// PUT route: /api/movies/:movieID/cast/:castID
+app.put('/api/movies/:movieID/cast/:castID', async (req, res) => {
+    try {
+        const body = req.body ?? {};
+        const movieID = Number(req.params.movieID);
+        const castID = Number(req.params.castID);
+        const userID = body.UpdatedByUserID;
+        const personID = Number(body.PersonID);
+        const roleID = Number(body.RoleID);
+
+        // Validate MovieID
+        if (!IsPositiveInteger(movieID)) {
+            return res.status(400).json({ error: 'Invalid MovieID' });
+        }
+        
+        // Validate CastID
+        if (!IsPositiveInteger(castID)) {
+            return res.status(400).json({ error: 'Invalid CastID' });
+        }
+
+        // Validate UserID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid UserID' });
+        }
+
+        body.MovieID = movieID; // Ensure the MovieID is set in the body for validation
+
+        // Validate the cast member data
+        const errors = ValidateCast(body, userID);
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+
+        const numericUserID = Number(userID);
+
+        // Create a new CastMemberModel instance with the provided data
+        const castMember = new CastModel(
+            castID,
+            movieID,
+            personID,
+            roleID
+        );
+        
+        // Update the cast member in the database
+        const result = await UpdateMovieCastInDB(castMember, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to update cast member in the database.' });
+        }
+
+        // Check for success status in the result and return appropriate response
+        if (!result.Success) {
+            return res.status(404).json(result);
+        }
+
+        // Return the result with a 200 OK status
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error updating movie cast in database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// Delete a cast member from a movie
+// DELETE route: /api/movies/:movieID/cast/:castID
+app.delete('/api/movies/:movieID/cast/:castID', async (req, res) => {
+    try {
+        const body = req.body ?? {};
+        const movieID = Number(req.params.movieID);
+        const castID = Number(req.params.castID);
+        const userID = body.DeletedByUserID;
+
+        // Validate MovieID
+        if (!IsPositiveInteger(movieID)) {
+            return res.status(400).json({ error: 'Invalid MovieID' });
+        }
+
+        // Validate CastID
+        if (!IsPositiveInteger(castID)) {
+            return res.status(400).json({ error: 'Invalid CastID' });
+        }
+
+        // Validate UserID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid UserID' });
+        }
+
+        const numericUserID = Number(userID);
+
+        // Delete the cast member from the database
+        const result = await DeleteMovieCastFromDB(movieID, castID, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to delete cast member from the database.' });
+        }
+
+        // Check for success status in the result and return appropriate response
+        if (!result.Success) {
+            return res.status(404).json(result);
+        }
+
+        // Return the result with a 200 OK status
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error deleting movie cast from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 

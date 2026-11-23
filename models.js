@@ -26,7 +26,21 @@ export function CastModel(CastID, MovieID, PersonID, RoleID, Surname, GivenNames
     this.RoleID = RoleID;
     this.Surname = Surname;
     this.GivenNames = GivenNames;
-    this.FullName = `${GivenNames} ${Surname}`;
+    this.FullName = Surname && GivenNames
+        ? `${GivenNames} ${Surname}`
+        : null;
+}
+
+// Person Model
+// PersonID, Surname, GivenNames, BirthDate, DeathDate, BirthPlace, IMDbURL
+export function PersonModel(PersonID, Surname, GivenNames, BirthDate, DeathDate, BirthPlace, IMDbURL) {
+    this.PersonID = PersonID;
+    this.Surname = Surname;
+    this.GivenNames = GivenNames;
+    this.BirthDate = BirthDate;
+    this.DeathDate = DeathDate;
+    this.BirthPlace = BirthPlace;
+    this.IMDbURL = IMDbURL;
 }
 
 // Movie Topic Model

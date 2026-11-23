@@ -22,7 +22,7 @@ export async function GetMoviesFromDBByMovieID(movieID = null) {
         return await Promise.all(movies.map(async movie => {
             const id = movie.MovieID;
             const [cast, topics, viewings, locations] = await Promise.all([
-                GetMovieCastFromDBByMovieID(id),
+                GetMovieCastByMovieID(id),
                 GetMovieTopicsFromDBByMovieID(id),
                 GetViewingsFromDBByMovieID(id),
                 GetLocationsFromDBByMovieID(id)
@@ -39,7 +39,7 @@ export async function GetMoviesFromDBByMovieID(movieID = null) {
 }
 
 // DB Call: Movies.spMovies_Add
-export async function AddMovieToDB(movie, UserID) {
+export async function AddMovieToDB(movie, userID) {
     try {
         // Get a connection from the pool and execute the stored procedure to add a new movie
         const pool = await getConnection();
@@ -51,7 +51,7 @@ export async function AddMovieToDB(movie, UserID) {
             .input('SortName', sql.NVarChar(100), movie.SortName)
             .input('ReleaseDate', sql.Date, movie.ReleaseDate)
             .input('RunningTime', sql.Int, movie.RunningTime)
-            .input('UserID', sql.Int, UserID)
+            .input('UserID', sql.Int, userID)
             .execute('Movies.spMovies_Add');
 
         // Return the newly added movie's ID
@@ -63,7 +63,7 @@ export async function AddMovieToDB(movie, UserID) {
 }
 
 // DB Call: Movies.spMovies_Update
-export async function UpdateMovieInDB(movie, UserID) {
+export async function UpdateMovieInDB(movie, userID) {
     try {
         // Get a connection from the pool and execute the stored procedure to update an existing movie
         const pool = await getConnection();
@@ -76,7 +76,7 @@ export async function UpdateMovieInDB(movie, UserID) {
             .input('SortName', sql.NVarChar(100), movie.SortName)
             .input('ReleaseDate', sql.Date, movie.ReleaseDate)
             .input('RunningTime', sql.Int, movie.RunningTime)
-            .input('UserID', sql.Int, UserID)
+            .input('UserID', sql.Int, userID)
             .execute('Movies.spMovies_Update');
 
         // Return the updated movie data or a success message
@@ -91,13 +91,13 @@ export async function UpdateMovieInDB(movie, UserID) {
 }
 
 // DB Call: Delete a movie from the database (soft delete)
-export async function DeleteMovieFromDB(movieID, UserID) {
+export async function DeleteMovieFromDB(movieID, userID) {
     try {
         // Get a connection from the pool and execute the stored procedure to delete (soft delete) a movie
         const pool = await getConnection();
         const result = await pool.request()
             .input('MovieID', sql.Int, movieID)
-            .input('UserID', sql.Int, UserID)
+            .input('UserID', sql.Int, userID)
             .execute('Movies.spMovies_Delete');
 
         // Return the deleted movie data or a success message
@@ -107,23 +107,6 @@ export async function DeleteMovieFromDB(movieID, UserID) {
         };
     } catch (err) {
         console.error('Error deleting movie from database:', err);
-        throw err;
-    }
-}
-
-// DB Call: Movies.spMovieCast_ByMovieID
-export async function GetMovieCastFromDBByMovieID(movieID) {
-    try {
-        // Get a connection from the pool and execute the stored procedure to fetch the cast for a specific movie
-        const pool = await getConnection();
-        const result = await pool.request()
-            .input('MovieID', sql.Int, movieID)
-            .execute('Movies.spMovieCast_ByMovieID');
-        
-        // Return the cast data for the specified movie
-        return result.recordset;
-    } catch (err) {
-        console.error('Error fetching movie cast from database:', err);
         throw err;
     }
 }
@@ -200,6 +183,168 @@ export async function GetLocationsFromDBByMovieID(movieID) {
         return result.recordset;
     } catch (err) {
         console.error('Error fetching locations from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: People.spPeople_ByPersonID
+export async function GetPersonFromDB(personID) {
+    try {
+        // Get a connection from the pool and execute the stored procedure to fetch a person by their ID
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('PersonID', sql.Int, personID)
+            .execute('Movies.spPeople_ByID');
+            
+        // Return the person data for the specified ID
+        return result.recordset[0];
+    } catch (err) {
+        console.error('Error fetching person from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: People.spPeople_Add
+export async function AddPersonToDB(person, userID) {
+    try {
+        // Get a connection from the pool and execute the stored procedure to add a new person
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('Surname', sql.NVarChar(20), person.Surname)
+            .input('GivenNames', sql.NVarChar(50), person.GivenNames)
+            .input('BirthDate', sql.Date, person.BirthDate)
+            .input('DeathDate', sql.Date, person.DeathDate)
+            .input('BirthPlace', sql.NVarChar(100), person.BirthPlace)
+            .input('IMDbURL', sql.NVarChar(sql.MAX), person.IMDbURL)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spPeople_Add');
+            
+        // Return the result of the operation
+        return result.recordset[0];
+    } catch (err) {
+        console.error('Error adding person to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: People.spPeople_Update
+export async function UpdatePersonInDB(person, userID) {
+    try {
+        // Get a connection from the pool and execute the stored procedure to update an existing person
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('PersonID', sql.Int, person.PersonID)
+            .input('Surname', sql.NVarChar(20), person.Surname)
+            .input('GivenNames', sql.NVarChar(50), person.GivenNames)
+            .input('BirthDate', sql.Date, person.BirthDate)
+            .input('DeathDate', sql.Date, person.DeathDate)
+            .input('BirthPlace', sql.NVarChar(100), person.BirthPlace)
+            .input('IMDbURL', sql.NVarChar(sql.MAX), person.IMDbURL)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spPeople_Update');
+            
+        // Return the result of the operation
+        return result.recordset[0];
+    } catch (err) {
+        console.error('Error updating person in database:', err);
+        throw err;
+    }
+}
+
+// DB Call: People.spPeople_Delete
+export async function DeletePersonFromDB(personID, userID) {
+    try {
+        // Get a connection from the pool and execute the stored procedure to delete a person
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('PersonID', sql.Int, personID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spPeople_Delete');
+
+        // Return the result of the operation
+        return result.recordset[0];
+    } catch (err) {
+        console.error('Error deleting person from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: EXEC Movies.spMovieCast_ByMovieID @MovieID = 96
+export async function GetMovieCastByMovieID(movieID) {
+    try {
+        // Validate MovieID before executing the stored procedure
+        if (!Number.isInteger(movieID) || movieID <= 0) {
+            throw new Error('Invalid MovieID. It must be a positive integer.');
+        }
+
+        // Get a connection from the pool and execute the stored procedure to retrieve cast members for a movie
+        const pool = await getConnection();
+        
+        // Execute the stored procedure to get the cast members for the specified movie
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieID)
+            .execute('Movies.spMovieCast_ByMovieID');
+
+        // Return the result of the operation
+        return result.recordset ?? [];
+    } catch (err) {
+        console.error('Error retrieving movie cast from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: EXEC Movies.spMovieCast_Add @MovieID = 1, @PersonID = 1, @RoleID, @UserID
+export async function AddMovieCastToDB(castMember, userID) {
+    try {
+        // Get a connection from the pool and execute the stored procedure to add a cast member to a movie
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieID', sql.Int, castMember.MovieID)
+            .input('PersonID', sql.Int, castMember.PersonID)
+            .input('RoleID', sql.Int, castMember.RoleID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMovieCast_Add');
+        // Return the result of the operation
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error adding movie cast to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: EXEC Movies.spMovieCast_Update @CastID = 1, @MovieID = 1, @PersonID = 1, @RoleID, @UserID = 1
+export async function UpdateMovieCastInDB(castMember, userID) {
+    try {
+        // Get a connection from the pool and execute the stored procedure to update a cast member for a movie
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('CastID', sql.Int, castMember.CastID)
+            .input('MovieID', sql.Int, castMember.MovieID)
+            .input('PersonID', sql.Int, castMember.PersonID)
+            .input('RoleID', sql.Int, castMember.RoleID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMovieCast_Update');
+        // Return the result of the operation
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error updating movie cast in database:', err);
+        throw err;
+    }
+}
+
+// DB Call: EXEC Movies.spMovieCast_Delete @CastID = 1, @UserID = 1
+export async function DeleteMovieCastFromDB(movieID, castID, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieID)
+            .input('CastID', sql.Int, castID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMovieCast_Delete');
+        // Return the result of the operation
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error deleting movie cast from database:', err);
         throw err;
     }
 }

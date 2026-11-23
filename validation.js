@@ -92,3 +92,86 @@ export function ValidateMovie(movie = {}, userID) {
 
     return errors;
 }
+
+// Validate a person request
+export function ValidatePerson(person = {}, userID) {
+    const errors = [];
+
+    // Surname
+    if (typeof person.Surname !== 'string' ||
+        person.Surname.trim().length === 0) {
+        errors.push('Surname is required.');
+    } else if (person.Surname.trim().length > 20) {
+        errors.push('Surname cannot exceed 20 characters.');
+    }
+
+    // GivenNames
+    if (typeof person.GivenNames !== 'string' ||
+        person.GivenNames.trim().length === 0) {
+        errors.push('GivenNames is required.');
+    } else if (person.GivenNames.trim().length > 50) {
+        errors.push('GivenNames cannot exceed 50 characters.');
+    }
+
+    // BirthDate
+    if (person.BirthDate != null &&
+        !isValidDate(person.BirthDate)) {
+        errors.push('BirthDate must be a valid date (YYYY-MM-DD).');
+    }
+
+    // DeathDate (optional, but must be a valid date if provided)
+    if (person.DeathDate != null &&
+        !isValidDate(person.DeathDate)) {
+        errors.push('DeathDate must be a valid date (YYYY-MM-DD).');
+    }
+
+    // BirthPlace (optional)
+    if (person.BirthPlace != null &&
+        (typeof person.BirthPlace !== 'string' ||
+         person.BirthPlace.trim().length === 0 ||
+         person.BirthPlace.trim().length > 100)) {
+        errors.push('BirthPlace must be a valid string between 1 and 100 characters.');
+    }
+
+    // IMDbURL (optional)
+    if (person.IMDbURL != null &&
+        person.IMDbURL !== '' &&
+        (typeof person.IMDbURL !== 'string' ||
+         !isValidURL(person.IMDbURL))) {
+        errors.push('IMDbURL must be a valid HTTP or HTTPS URL.');
+    }
+
+    // UserID
+    if (!IsPositiveInteger(userID)) {
+        errors.push('A valid UserID is required.');
+    }
+
+    return errors;
+}
+
+// Validate a cast request
+export function ValidateCast(cast = {}, userID) {
+    const errors = [];
+
+    // MovieID
+    if (!IsPositiveInteger(cast.MovieID)) {
+        errors.push('MovieID must be a positive integer.');
+    }
+
+    // PersonID
+    if (!IsPositiveInteger(cast.PersonID)) {
+        errors.push('PersonID must be a positive integer.');
+    }
+
+    // RoleID
+    if (!IsPositiveInteger(cast.RoleID)) {
+        errors.push('RoleID must be a positive integer.');
+    }
+
+    // UserID
+    if (!IsPositiveInteger(userID)) {
+        errors.push('A valid UserID is required.');
+    }
+
+    return errors;
+}
