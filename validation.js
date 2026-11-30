@@ -175,3 +175,50 @@ export function ValidateCast(cast = {}, userID) {
 
     return errors;
 }
+
+// Validate a topic request
+export function ValidateTopic(topic = {}, userID) {
+    const errors = [];
+
+    // TopicID
+    // Check for null.  If null, skip check
+    if (topic.TopicID != null && !IsPositiveInteger(topic.TopicID)) {
+        errors.push('TopicID must be a positive integer.');
+    }
+
+    // Topic -- no empty string and max length 30 characters
+    if (typeof topic.Topic !== 'string' || topic.Topic.trim().length === 0) {
+        errors.push('Topic name is required.');
+    } else if (topic.Topic.trim().length > 30) {
+        errors.push('Topic cannot exceed 30 characters.');
+    }
+
+    // UserID
+    if (!IsPositiveInteger(userID)) {
+        errors.push('A valid UserID is required.');
+    }
+
+    return errors;
+}
+
+// Validate a movie topic request
+export function ValidateMovieTopic(movieTopic = {}) {
+    const errors = [];
+
+    // MovieTopicID
+    if (movieTopic.MovieTopicID != null && !IsPositiveInteger(movieTopic.MovieTopicID)) {
+        errors.push('MovieTopicID must be a positive integer.');
+    }
+
+    // MovieID - validate only when provided
+    if (movieTopic.MovieID != null && !IsPositiveInteger(movieTopic.MovieID)) {
+    errors.push('MovieID must be a positive integer.');
+}
+
+    // TopicID
+    if (movieTopic.TopicID == null || !IsPositiveInteger(movieTopic.TopicID)) {
+        errors.push('TopicID must be a positive integer.');
+    }
+
+    return errors;
+}

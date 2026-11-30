@@ -111,23 +111,6 @@ export async function DeleteMovieFromDB(movieID, userID) {
     }
 }
 
-// DB Call: Movies.spMovieTopics_ByMovieID
-export async function GetMovieTopicsFromDBByMovieID(movieID) {
-    try {
-        // Get a connection from the pool and execute the stored procedure to fetch the topics for a specific movie
-        const pool = await getConnection();
-        const result = await pool.request()
-            .input('MovieID', sql.Int, movieID)
-            .execute('Movies.spMovieTopics_ByMovieID');
-
-        // Return the topics data for the specified movie
-        return result.recordset;
-    } catch (err) {
-        console.error('Error fetching movie topics from database:', err);
-        throw err;
-    }
-}
-
 // DB Call: Movies.spViewings_ByMovieID
 export async function GetViewingsFromDBByMovieID(movieID) {
     try {
@@ -345,6 +328,147 @@ export async function DeleteMovieCastFromDB(movieID, castID, userID) {
         return result.recordset?.[0] ?? null;
     } catch (err) {
         console.error('Error deleting movie cast from database:', err);
+        throw err;
+    }
+}
+
+// TODO: Implement DB calls for Topics, Viewings, Viewers, Locations, and Roles as needed.
+// DB Call: Movies.spTopics_ByID
+export async function GetTopicFromDB(topicID = null) {
+    try {
+        // Get a connection from the pool
+        const pool = await getConnection();
+
+        // Execute the stored procedure to fetch a topic by its ID
+        // If topicID is null, it will return all topics
+        const result = await pool.request()
+            .input('TopicID', sql.Int, topicID)
+            .execute('Movies.spTopics_ByID');
+        
+        // Return the topic data or an empty array if no topic is found
+        return result.recordset ?? [];
+    } catch (err) {
+        console.error('Error fetching topic from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spTopics_Add
+export async function AddTopicToDB(topic, userID) {
+    try {
+        // Get a connection from the pool
+        const pool = await getConnection();
+        // Execute the stored procedure to add a new topic
+        const result = await pool.request()
+            .input('Topic', sql.NVarChar(30), topic.Topic)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spTopics_Add');
+        // Return the result of the operation
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error adding topic to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spTopics_Update
+export async function UpdateTopicInDB(topic, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('TopicID', sql.Int, topic.TopicID)
+            .input('Topic', sql.NVarChar(30), topic.Topic)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spTopics_Update');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error updating topic in database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spTopics_Delete
+export async function DeleteTopicFromDB(TopicID, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('TopicID', sql.Int, TopicID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spTopics_Delete');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error deleting movie topic from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMovieTopics_ByMovieID
+export async function GetMovieTopicsFromDBByMovieID(movieID) {
+    try {
+        // Get a connection from the pool
+        const pool = await getConnection();
+
+        // Execute the stored procedure to fetch topics for the specified movie
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieID)
+            .execute('Movies.spMovieTopics_ByMovieID');
+            
+        // Return the topics data for the specified movie or an empty array if no topics are found
+        return result.recordset ?? [];
+    } catch (err) {
+        console.error('Error fetching movie topics from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMovieTopics_Add
+export async function AddMovieTopicToDB(movieTopic, userID) {
+    try {
+        // Get a connection from the pool
+        const pool = await getConnection();
+
+        // Execute the stored procedure to add a new movie topic to the database
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieTopic.MovieID)
+            .input('TopicID', sql.Int, movieTopic.TopicID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMovieTopics_Add');
+
+        // Return the result of the add operation, or null if no result is returned
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error adding movie topic to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMovieTopics_Update
+export async function UpdateMovieTopicInDB(movieTopic, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieTopicID', sql.Int, movieTopic.MovieTopicID)
+            .input('TopicID', sql.Int, movieTopic.TopicID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMovieTopics_Update');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error updating movie topic in database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMovieTopics_Delete
+export async function DeleteMovieTopicFromDB(movieTopicID, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieTopicID', sql.Int, movieTopicID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMovieTopics_Delete');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error deleting movie topic from database:', err);
         throw err;
     }
 }

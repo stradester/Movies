@@ -43,11 +43,18 @@ export function PersonModel(PersonID, Surname, GivenNames, BirthDate, DeathDate,
     this.IMDbURL = IMDbURL;
 }
 
+// Topics
 // Movie Topic Model
 // mt.MovieTopicID, mt.MovieID, mt.TopicID, t.Topic
-export function TopicModel(MovieTopicID, MovieID, TopicID, Topic) {
+export function MovieTopicModel(MovieTopicID, MovieID, TopicID, Topic) {
     this.MovieTopicID = MovieTopicID;
     this.MovieID = MovieID;
+    this.TopicID = TopicID;
+    this.Topic = Topic;
+}
+
+// Topic Model
+export function TopicModel(TopicID, Topic) {
     this.TopicID = TopicID;
     this.Topic = Topic;
 }
