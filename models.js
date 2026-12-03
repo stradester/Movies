@@ -83,6 +83,15 @@ export function LocationModel(LocationID, Location) {
     this.Location = Location;
 }
 
+// Movies Locations Model
+// ml.MovieLocationID, ml.MovieID, ml.LocationID, l.[Location]
+export function MovieLocationModel(MovieLocationID, MovieID, LocationID, Location) {
+    this.MovieLocationID = MovieLocationID;
+    this.MovieID = MovieID;
+    this.LocationID = LocationID;
+    this.Location = Location;
+}
+
 // Role Model
 // r.RoleID, r.[Role]
 export function RoleModel(RoleID, Role) {

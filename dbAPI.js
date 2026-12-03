@@ -5,6 +5,7 @@ import {MovieModel
         ,CastModel
         ,TopicModel
         ,MovieTopicModel
+        ,LocationModel
     } from "./models.js";
 // DB Calls
 import {GetMoviesFromDBByMovieID
@@ -27,6 +28,10 @@ import {GetMoviesFromDBByMovieID
         ,AddMovieTopicToDB
         ,UpdateMovieTopicInDB
         ,DeleteMovieTopicFromDB
+        ,GetLocationByIDFromDB
+        ,AddLocationToDB
+        ,DeleteLocationFromDB
+        ,UpdateLocationInDB
     } from "./dbCalls.js";
 // Validation
 import {ValidateMovie
@@ -35,6 +40,7 @@ import {ValidateMovie
         ,IsPositiveInteger
         ,ValidateTopic
         ,ValidateMovieTopic
+        ,ValidateLocation
     } from "./validation.js";
 
 const app = express();
@@ -594,14 +600,14 @@ app.post('/api/topics', async (req, res) => {
         const body = req.body ?? {};
 
         // Validate topic name and UserID before creating the model
-        const validationErrors = ValidateTopic(body, body.UserID);
+        const validationErrors = ValidateTopic(body, body.CreatedByUserID);
 
         if (validationErrors.length > 0) {
             return res.status(400).json({ errors: validationErrors });
         }
 
         // Convert UserID after validation
-        const numericUserID = Number(body.UserID);
+        const numericUserID = Number(body.CreatedByUserID);
 
         // Create the topic model
         const topic = new TopicModel(
@@ -640,7 +646,7 @@ app.put('/api/topics/:topicID', async (req, res) => {
     try {
         const topicID = req.params.topicID;
         const body = req.body ?? {};
-        const userID  = body.UserID;
+        const userID  = body.UpdatedByUserID;
 
         // Validate TopicID
         if (!IsPositiveInteger(topicID)) {
@@ -697,11 +703,11 @@ app.delete('/api/topics/:topicID', async (req, res) => {
             return res.status(400).json({ error: 'Invalid TopicID' });
         }
 
-        if (!IsPositiveInteger(body.UserID)) {
+        if (!IsPositiveInteger(body.DeletedByUserID)) {
             return res.status(400).json({ error: 'Invalid UserID' });
         }
 
-        const userID = Number(body.UserID);
+        const userID = Number(body.DeletedByUserID);
 
         // Proceed to delete the topic from the database
         const result = await DeleteTopicFromDB(topicID, userID);
@@ -753,7 +759,7 @@ app.post('/api/movies/:movieID/topics', async (req, res) => {
         const body = req.body ?? {};
         const topicID = body.TopicID;
         const movieID = req.params.movieID;
-        const userID = body.UserID;
+        const userID = body.CreatedByUserID;
         
         // Validate UserID
         if (!IsPositiveInteger(userID)) {
@@ -819,7 +825,7 @@ app.put('/api/movie-topics/:movieTopicID', async (req, res) => {
         const body = req.body ?? {};
         const topicID = body.TopicID;
         const movieTopicID = req.params.movieTopicID;
-        const userID = body.ModifiedByUserID;
+        const userID = body.UpdatedByUserID;
 
         // Validate userID before proceeding with other checks
         if (!IsPositiveInteger(userID)) {
@@ -878,7 +884,7 @@ app.delete('/api/movie-topics/:movieTopicID', async (req, res) => {
     try {
         const body = req.body ?? {};
         
-        const userID = body.ModifiedByUserID;
+        const userID = body.DeletedByUserID;
         const movieTopicID = req.params.movieTopicID;
 
         // Validate userID
@@ -916,6 +922,184 @@ app.delete('/api/movie-topics/:movieTopicID', async (req, res) => {
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
+
+// Locations
+// GET route: /api/locations (all locations)
+app.get('/api/locations', async (req, res) => {
+    try {
+        const locations = await GetLocationByIDFromDB();
+        return res.status(200).json(locations);
+    } catch (err) {
+        console.error('Error fetching locations from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// GET route: /api/locations/:locationID (location by ID)
+app.get('/api/locations/:locationID', async (req, res) => {
+    try {
+        const locationID = req.params.locationID;
+
+        // Validate that the locationID is a positive integer
+        if (!IsPositiveInteger(locationID)) {
+            return res.status(400).json({ error: 'Invalid LocationID' });
+        }
+        const numericLocationID = Number(locationID);
+
+        // Call the database function to get the location by ID
+        const result = await GetLocationByIDFromDB(numericLocationID);
+
+        // Check if the location was found in the database
+        if (!result) {
+            return res.status(404).json({ error: 'Location not found' });
+        }
+
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error fetching location by ID from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// POST route: /api/locations (add a new location)
+app.post('/api/locations', async (req, res) => {
+    try {
+        const body = req.body;
+        const location = body.Location;
+        const userID = body.CreatedByUserID;
+
+        // Validate CreatedByUserID
+        if (!location || !IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid input' });
+        }
+
+        const numericUserID = Number(userID);
+
+        // Create Location Model
+        const locationModel = new LocationModel(
+            null,
+            location
+        );
+
+        // Validate Location
+        const errors = ValidateLocation(locationModel);
+        if (errors.length > 0) {
+            return res.status(400).json({ error: 'Invalid location', details: errors });
+        }
+
+        // Call the database function to add the new location
+        const result = await AddLocationToDB(locationModel, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to add location to the database.' });
+        }
+
+        // Check for duplicate location
+        if (!result.Success) {
+            return res.status(409).json(result);
+        }
+
+        // Return appropriate status based on the action
+        if (result.Action === 'Restored') {
+            return res.status(200).json(result);
+        }
+
+        // If the result indicates success, return the result to the client
+        return res.status(201).json(result);
+    } catch (err) {
+        console.error('Error adding location to database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// PUT route: /api/locations/:locationID (update an existing location)
+app.put('/api/locations/:locationID', async (req, res) => {
+    try {
+        const body = req.body;
+        const locationID = req.params.locationID;
+        const location = body.Location;
+        const userID = body.UpdatedByUserID;
+
+        // Validate CreatedByUserID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid UpdatedByUserID' });
+        }
+        const numericUserID = Number(userID);
+
+        // Create Location Model
+        const locationModel = new LocationModel(
+            locationID,
+            location
+        );
+
+        // Validate Location
+        const errors = ValidateLocation(locationModel);
+        if (errors.length > 0) {
+            return res.status(400).json({ error: 'Invalid location', details: errors });
+        }
+
+        // Call the database function to update the location
+        const result = await UpdateLocationInDB(locationModel, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to update location in the database.' });
+        }
+
+        // Check for duplicate location
+        if (!result.Success) {
+            return res.status(404).json(result);
+        }
+
+        // If the result indicates success, return the result to the client
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error updating location in database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// DELETE route: /api/locations/:locationID (delete an existing location)
+app.delete('/api/locations/:locationID', async (req, res) => {
+    try {
+        const locationID = req.params.locationID;
+        const userID = req.body.DeletedByUserID;
+
+        // Validate DeletedByUserID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid DeletedByUserID' });
+        }
+        const numericUserID = Number(userID);
+
+        // Validate LocationID
+        if (!IsPositiveInteger(locationID)) {
+            return res.status(400).json({ error: 'Invalid LocationID' });
+        }
+        const numericLocationID = Number(locationID);
+        
+        // Call the database function to delete the location
+        const result = await DeleteLocationFromDB(numericLocationID, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to delete location from the database.' });
+        }
+
+        // Check for success
+        if (!result.Success) {
+            return res.status(404).json(result);
+        }
+
+        // If the result indicates success, return the result to the client
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error deleting location from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// TODO: Movies Locations routes
 
 // Start the server
 app.listen(port, () => {

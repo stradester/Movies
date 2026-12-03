@@ -472,3 +472,65 @@ export async function DeleteMovieTopicFromDB(movieTopicID, userID) {
         throw err;
     }
 }
+
+// DB Call: Movies.spLocations_ByID
+export async function GetLocationByIDFromDB(locationID = null) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('LocationID', sql.Int, locationID)
+            .execute('Movies.spLocations_ByID');
+        return result.recordset ?? [];
+    } catch (err) {
+        console.error('Error fetching location by ID from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spLocations_Add
+export async function AddLocationToDB(location, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('Location', sql.NVarChar, location.Location)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spLocations_Add');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error adding location to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spLocations_Delete
+export async function DeleteLocationFromDB(locationID, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('LocationID', sql.Int, locationID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spLocations_Delete');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error deleting location from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spLocations_Update
+export async function UpdateLocationInDB(location, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('LocationID', sql.Int, location.LocationID)
+            .input('Location', sql.NVarChar, location.Location)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spLocations_Update');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error updating location in database:', err);
+        throw err;
+    }
+}
+
+// TODO: DB Calls for Movies Locations

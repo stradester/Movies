@@ -222,3 +222,24 @@ export function ValidateMovieTopic(movieTopic = {}) {
 
     return errors;
 }
+
+// Validate a location request
+export function ValidateLocation(location = {}) {
+    const errors = [];
+
+    // LocationID
+    if (location.LocationID != null && !IsPositiveInteger(location.LocationID)) {
+        errors.push('LocationID must be a positive integer.');
+    }
+
+    // Location -- no empty string and max length 30 characters
+    if (typeof location.Location !== 'string' || location.Location.trim().length === 0) {
+        errors.push('Location name is required.');
+    } else if (location.Location.trim().length > 30) {
+        errors.push('Location cannot exceed 30 characters.');
+    }
+
+    return errors;
+}
+
+// TODO: Validation for Movies Locations requests
