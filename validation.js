@@ -243,3 +243,24 @@ export function ValidateLocation(location = {}) {
 }
 
 // TODO: Validation for Movies Locations requests
+// Validate a movie location request
+export function ValidateMovieLocation(movieLocation = {}) {
+    const errors = [];
+
+    // MovieLocationID
+    if (movieLocation.MovieLocationID != null && !IsPositiveInteger(movieLocation.MovieLocationID)) {
+        errors.push('MovieLocationID must be a positive integer.');
+    }
+
+    // MovieID - validate only when provided
+    if (movieLocation.MovieID != null && !IsPositiveInteger(movieLocation.MovieID)) {
+        errors.push('MovieID must be a positive integer.');
+    }
+
+    // LocationID
+    if (movieLocation.LocationID == null || !IsPositiveInteger(movieLocation.LocationID)) {
+        errors.push('LocationID must be a positive integer.');
+    }
+
+    return errors;
+}

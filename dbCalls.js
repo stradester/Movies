@@ -160,7 +160,7 @@ export async function GetLocationsFromDBByMovieID(movieID) {
         const pool = await getConnection();
         const result = await pool.request()
             .input('MovieID', sql.Int, movieID)
-            .execute('Movies.spLocations_ByMovieID');
+            .execute('Movies.spMoviesLocations_ByMovieID');
 
         // Return the locations data for the specified movie
         return result.recordset;
@@ -533,4 +533,66 @@ export async function UpdateLocationInDB(location, userID) {
     }
 }
 
-// TODO: DB Calls for Movies Locations
+// DB Call: Movies.spMoviesLocations_ByMovieID
+export async function GetMovieLocationsByMovieID(movieID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieID)
+            .execute('Movies.spMoviesLocations_ByMovieID');
+        return result.recordset ?? [];
+    } catch (err) {
+        console.error('Error fetching movie locations by MovieID from database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMoviesLocations_Add
+export async function AddMovieLocationToDB(movieLocation, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieID', sql.Int, movieLocation.MovieID)
+            .input('LocationID', sql.Int, movieLocation.LocationID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMoviesLocations_Add');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error adding movie location to database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMoviesLocations_Update
+export async function UpdateMovieLocationInDB(movieLocation, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieLocationID', sql.Int, movieLocation.MovieLocationID)
+            .input('LocationID', sql.Int, movieLocation.LocationID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMoviesLocations_Update');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error updating movie location in database:', err);
+        throw err;
+    }
+}
+
+// DB Call: Movies.spMoviesLocations_Delete
+export async function DeleteMovieLocationFromDB(movieLocationID, userID) {
+    try {
+        const pool = await getConnection();
+        const result = await pool.request()
+            .input('MovieLocationID', sql.Int, movieLocationID)
+            .input('UserID', sql.Int, userID)
+            .execute('Movies.spMoviesLocations_Delete');
+        return result.recordset?.[0] ?? null;
+    } catch (err) {
+        console.error('Error deleting movie location from database:', err);
+        throw err;
+    }
+}
+
+// TODO: Viewings
+// TODO: Viewers

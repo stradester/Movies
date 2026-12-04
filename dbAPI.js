@@ -6,6 +6,7 @@ import {MovieModel
         ,TopicModel
         ,MovieTopicModel
         ,LocationModel
+        ,MovieLocationModel
     } from "./models.js";
 // DB Calls
 import {GetMoviesFromDBByMovieID
@@ -32,6 +33,10 @@ import {GetMoviesFromDBByMovieID
         ,AddLocationToDB
         ,DeleteLocationFromDB
         ,UpdateLocationInDB
+        ,GetMovieLocationsByMovieID
+        ,AddMovieLocationToDB
+        ,UpdateMovieLocationInDB
+        ,DeleteMovieLocationFromDB
     } from "./dbCalls.js";
 // Validation
 import {ValidateMovie
@@ -41,6 +46,7 @@ import {ValidateMovie
         ,ValidateTopic
         ,ValidateMovieTopic
         ,ValidateLocation
+        ,ValidateMovieLocation
     } from "./validation.js";
 
 const app = express();
@@ -730,7 +736,7 @@ app.delete('/api/topics/:topicID', async (req, res) => {
 
 // Get a list of topics by MovieID
 // GET route: /api/movies/:movieID/topics
-app.get('/api/movies/:movieID/topics', async (req, res) => {
+app.get('/api/movie-topics/:movieID', async (req, res) => {
     try {
         const movieID = req.params.movieID;
 
@@ -754,7 +760,7 @@ app.get('/api/movies/:movieID/topics', async (req, res) => {
 
 // Add a new movie topic to the database
 // POST route: /api/movies/:movieID/topics
-app.post('/api/movies/:movieID/topics', async (req, res) => {
+app.post('/api/movie-topics/:movieID', async (req, res) => {
     try {
         const body = req.body ?? {};
         const topicID = body.TopicID;
@@ -1100,6 +1106,201 @@ app.delete('/api/locations/:locationID', async (req, res) => {
 });
 
 // TODO: Movies Locations routes
+// GET route: /api/movie-locations/:movieID (get a list of movie locations by MovieID)
+app.get('/api/movie-locations/:movieID', async (req, res) => {
+    try {
+        const movieID = req.params.movieID;
+
+        // Validate MovieID
+        if (!IsPositiveInteger(movieID)) {
+            return res.status(400).json({ error: 'Invalid MovieID' });
+        }
+        const numericMovieID = Number(movieID);
+
+        // Call the database function to get movie locations by MovieID
+        const result = await GetMovieLocationsByMovieID(numericMovieID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to retrieve movie locations from the database.' });
+        }
+
+        // Return the result to the client
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error retrieving movie locations from database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// POST route: /api/movie-locations (add a new movie location)
+app.post('/api/movie-locations/:movieID', async (req, res) => {
+    try {
+        const body = req.body;
+        const userID = body.CreatedByUserID;
+        const movieID = req.params.movieID;
+        const locationID = body.LocationID;
+
+        const movieLocationModel = new MovieLocationModel(
+            null,
+            movieID,
+            locationID,
+            null
+        );
+
+        // Validate userID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid UserID' });
+        }
+        const numericUserID = Number(userID);
+
+        // Validate the movie location request
+        const errors = ValidateMovieLocation(movieLocationModel);
+        if (errors.length > 0) {
+            return res.status(400).json({ error: 'Invalid movie location', details: errors });
+        }
+
+        // Call the database function to add the movie location
+        const result = await AddMovieLocationToDB(movieLocationModel, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to add movie location to the database.' });
+        }
+
+        // Check for failure
+        if (result.Action === "LocationIDNotFound") {
+            return res.status(404).json(result);
+        }
+
+        // Provide response for duplicate movie location
+        if (!result.Success) {
+            return res.status(409).json(result);
+        }
+
+        // Provide response for successful restoration of soft-deleted movie location
+        if (result.Action === "Restored") {
+            return res.status(200).json(result);
+        }
+
+        // Provide response for newly added movie location
+        return res.status(201).json(result);
+    } catch (err) {
+        console.error('Error adding movie location to database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// PUT route: /api/movie-locations/:movieLocationID (update a movie location)
+app.put('/api/movie-locations/:movieLocationID', async (req, res) => {
+    try {
+        const body = req.body;
+        const userID = body.UpdatedByUserID;
+        const movieLocationID = req.params.movieLocationID;
+        const movieID = body.MovieID;
+        const locationID = body.LocationID;
+
+        // Validate userID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid UserID' });
+        }
+        const numericUserID = Number(userID);
+
+        const movieLocationModel = new MovieLocationModel(
+            movieLocationID,
+            movieID,
+            locationID,
+            null
+        );
+
+        // Validate the movie location request
+        const errors = ValidateMovieLocation(movieLocationModel);
+        if (errors.length > 0) {
+            return res.status(400).json({ error: 'Invalid movie location', details: errors });
+        }
+
+        movieLocationModel.movieID = Number(movieID);
+        movieLocationModel.locationID = Number(locationID);
+        movieLocationModel.movieLocationID = Number(movieLocationID);
+
+        // Call the database function to update the movie location
+        const result = await UpdateMovieLocationInDB(movieLocationModel, numericUserID);
+
+        // Check for null return value and handle it appropriately
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to update movie location in the database.' });
+        }
+
+        // Check for MovieID not found in the database
+        if (result.Action === "MovieIDNotFound") {
+            return res.status(404).json(result);
+        }
+
+        // Check for LocationID not found in the database
+        if (result.Action === "LocationIDNotFound") {
+            return res.status(404).json(result);
+        }
+
+        // Provide response for duplicate movie location
+        if (result.Action === "Duplicate") {
+            return res.status(409).json(result);
+        }
+
+        // Provide response for MovieLocationID not found in the database
+        if (result.Action === "MovieLocationIDNotFound") {
+            return res.status(200).json(result);
+        }
+
+        // Provide response for successful update of movie location
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error updating movie location in database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// DELETE route: /api/movie-locations/:movieLocationID
+app.delete('/api/movie-locations/:movieLocationID', async (req, res) => {
+    try {
+        const body = req.body;
+        const movieLocationID = req.params.movieLocationID;
+        const userID = body.DeletedByUserID;
+
+        // Validate DeletedByUserID
+        if (!IsPositiveInteger(userID)) {
+            return res.status(400).json({ error: 'Invalid DeletedByUserID' });
+        }
+        const numericUserID = Number(userID);
+
+        // Validate movieLocationID
+        if (!IsPositiveInteger(movieLocationID)) {
+            return res.status(400).json({ error: 'Invalid MovieLocationID' });
+        }
+        const numericMovieLocationID = Number(movieLocationID);
+
+        // Attempt to delete the movie location from the database
+        const result = await DeleteMovieLocationFromDB(numericMovieLocationID, numericUserID);
+
+        // Check if the deletion failed for any reason not covered by the result.Action
+        if (!result) {
+            return res.status(500).json({ error: 'Failed to delete movie location in the database.' });
+        }
+
+        // Provide response for movie location not found in the database
+        if (result.Action === "NotFound") {
+            return res.status(404).json(result);
+        }
+
+        // Provide response for successful deletion of movie location
+        return res.status(200).json(result);
+    } catch (err) {
+        console.error('Error deleting movie location in database:', err);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// TODO: Viewing routes
+// TODO: Viewer routes
 
 // Start the server
 app.listen(port, () => {
